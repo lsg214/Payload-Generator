@@ -1,0 +1,33 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/order_db?createDatabaseIfNotExist=true
+    username: root
+    password: example
+  jpa:
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    open-in-view: false
+  sql:
+    init:
+      # Recreates the tables and reloads the sample data on every start-up,
+      # so every flow in ANSWER_KEY.md can be reproduced from a clean state.
+      mode: always
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+
+clients:
+  payment:
+    url: http://localhost:8084
+
+orders:
+  bulk:
+    min-quantity: 50
+  premium:
+    discount-percent: 10

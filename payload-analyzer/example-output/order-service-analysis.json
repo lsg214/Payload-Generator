@@ -1,0 +1,853 @@
+{
+  "target": {
+    "service": "order-service",
+    "database": "order_db",
+    "path": "/home/claude/payload-generator/mock-setup/order-service"
+  },
+  "services_scanned": [
+    "cart-service",
+    "customer-portal-service",
+    "payment-service"
+  ],
+  "endpoints": [
+    {
+      "endpoint": "POST /orders",
+      "handler": "OrderController.createOrder",
+      "evidence": "order-service/src/main/java/com/example/orderservice/web/OrderController.java:30",
+      "upstream": [
+        {
+          "service": "cart-service",
+          "database": "cart_db",
+          "client": "OrderClient.placeOrder",
+          "evidence": "cart-service/src/main/java/com/example/cartservice/client/OrderClient.java:16",
+          "called_from": "POST /carts/{cartId}/checkout",
+          "called_from_evidence": "cart-service/src/main/java/com/example/cartservice/web/CheckoutController.java:27"
+        }
+      ],
+      "fields": [
+        {
+          "input": "body:cartId",
+          "location": "body",
+          "name": "cartId",
+          "type": "String",
+          "rules": [
+            "@NotBlank",
+            "@Size(max=40)"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "Upstream database",
+              "sources": [
+                "cart_db.CART.CART_ID",
+                "path variable 'cartId' of POST /carts/{cartId}/checkout"
+              ]
+            }
+          ],
+          "checked_against_db": false,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": false,
+            "stored_in": [
+              "ORDERS.CART_ID"
+            ],
+            "updates": [],
+            "sent_downstream": [
+              "payment-service POST /payments/charge as 'cartId'"
+            ],
+            "used": true
+          }
+        },
+        {
+          "input": "body:customerId",
+          "location": "body",
+          "name": "customerId",
+          "type": "Long",
+          "rules": [
+            "@NotNull"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "Upstream database",
+              "sources": [
+                "cart_db.CART.CUSTOMER_ID"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [
+              "CUSTOMER (by CUSTOMER_ID)"
+            ],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": false,
+            "stored_in": [
+              "ORDERS.CUSTOMER_ID"
+            ],
+            "updates": [],
+            "sent_downstream": [
+              "payment-service POST /payments/charge as 'customerId'"
+            ],
+            "used": true
+          }
+        },
+        {
+          "input": "body:orderType",
+          "location": "body",
+          "name": "orderType",
+          "type": "OrderType",
+          "rules": [
+            "@NotNull",
+            "one of STANDARD/BULK"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "Computed by upstream",
+              "sources": [
+                "config cart.bulk-threshold = 50",
+                "cart_db.CART_ITEM.QUANTITY"
+              ]
+            }
+          ],
+          "checked_against_db": false,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": true,
+            "stored_in": [
+              "ORDERS.ORDER_TYPE"
+            ],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "body:items[].productId",
+          "location": "body",
+          "name": "items[].productId",
+          "type": "String",
+          "rules": [
+            "@NotBlank"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "Upstream database",
+              "sources": [
+                "cart_db.CART_ITEM.PRODUCT_ID"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [
+              "PRODUCT (by PRODUCT_ID)"
+            ],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": false,
+            "stored_in": [],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "body:items[].quantity",
+          "location": "body",
+          "name": "items[].quantity",
+          "type": "Integer",
+          "rules": [
+            "@NotNull",
+            "@Min(value=1)",
+            "@Max(value=100)"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "Upstream database",
+              "sources": [
+                "cart_db.CART_ITEM.QUANTITY"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [
+              "PRODUCT.STOCK"
+            ],
+            "compared_with_other": [],
+            "decides_branch": true,
+            "stored_in": [],
+            "updates": [
+              "PRODUCT.STOCK via Product.reduceStock()"
+            ],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "body:shippingAddress",
+          "location": "body",
+          "name": "shippingAddress",
+          "type": "String",
+          "rules": [
+            "@NotBlank",
+            "@Size(max=255)"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "UI input passed through",
+              "sources": [
+                "request body field 'shippingAddress' of POST /carts/{cartId}/checkout"
+              ]
+            }
+          ],
+          "checked_against_db": false,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": false,
+            "stored_in": [
+              "ORDERS.SHIPPING_ADDRESS"
+            ],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "body:couponCode",
+          "location": "body",
+          "name": "couponCode",
+          "type": "String",
+          "rules": [
+            "@Size(max=30)"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "UI input passed through",
+              "sources": [
+                "request body field 'couponCode' of POST /carts/{cartId}/checkout"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [
+              "COUPON (by CODE)"
+            ],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": true,
+            "stored_in": [
+              "ORDERS.COUPON_CODE"
+            ],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "body:paymentMethod",
+          "location": "body",
+          "name": "paymentMethod",
+          "type": "PaymentMethod",
+          "rules": [
+            "@NotNull",
+            "one of CARD/INVOICE"
+          ],
+          "from_upstream": [
+            {
+              "service": "cart-service",
+              "category": "UI input passed through",
+              "sources": [
+                "request body field 'paymentMethod' of POST /carts/{cartId}/checkout"
+              ]
+            }
+          ],
+          "checked_against_db": false,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": true,
+            "stored_in": [
+              "ORDERS.PAYMENT_METHOD"
+            ],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        }
+      ],
+      "database_columns": [
+        {
+          "table": "COUPON",
+          "column": "ACTIVE",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "COUPON",
+          "column": "CODE",
+          "uses": [
+            "lookup key, row must exist (from couponCode)"
+          ],
+          "decides_branch": false,
+          "written": false
+        },
+        {
+          "table": "COUPON",
+          "column": "DISCOUNT_PERCENT",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "COUPON",
+          "column": "EXPIRES_ON",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "CUSTOMER",
+          "column": "CREDIT_LIMIT",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "CUSTOMER",
+          "column": "CUSTOMER_ID",
+          "uses": [
+            "lookup key, row must exist (from customerId)"
+          ],
+          "decides_branch": false,
+          "written": false
+        },
+        {
+          "table": "CUSTOMER",
+          "column": "STATUS",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "CUSTOMER",
+          "column": "TIER",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "ORDERS",
+          "column": "DISCOUNT",
+          "uses": [
+            "written"
+          ],
+          "decides_branch": false,
+          "written": true
+        },
+        {
+          "table": "ORDERS",
+          "column": "PAYMENT_REFERENCE",
+          "uses": [
+            "written"
+          ],
+          "decides_branch": false,
+          "written": true
+        },
+        {
+          "table": "ORDERS",
+          "column": "SUBTOTAL",
+          "uses": [
+            "written"
+          ],
+          "decides_branch": false,
+          "written": true
+        },
+        {
+          "table": "ORDERS",
+          "column": "TOTAL",
+          "uses": [
+            "written"
+          ],
+          "decides_branch": false,
+          "written": true
+        },
+        {
+          "table": "PRODUCT",
+          "column": "ACTIVE",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "PRODUCT",
+          "column": "PRICE",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "PRODUCT",
+          "column": "PRODUCT_ID",
+          "uses": [
+            "lookup key, row must exist (from items[].productId)"
+          ],
+          "decides_branch": false,
+          "written": false
+        },
+        {
+          "table": "PRODUCT",
+          "column": "STOCK",
+          "uses": [
+            "compared with items[].quantity",
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": true
+        }
+      ],
+      "config": [
+        {
+          "key": "orders.bulk.min-quantity",
+          "value": 50,
+          "decides_branch": true
+        },
+        {
+          "key": "orders.premium.discount-percent",
+          "value": 10,
+          "decides_branch": true
+        }
+      ],
+      "downstream": [
+        {
+          "service": "payment-service",
+          "endpoint": "POST /payments/charge",
+          "client": "PaymentClient.charge",
+          "fields_sent": [
+            "customerId",
+            "cartId"
+          ],
+          "response_decides_branch": true,
+          "evidence": "order-service/src/main/java/com/example/orderservice/client/PaymentClient.java:13"
+        }
+      ],
+      "code_walked": [
+        "OrderController.createOrder(CreateOrderRequest)",
+        "OrderService.createOrder(CreateOrderRequest)",
+        "OrderService.percentOf(BigDecimal, int)"
+      ],
+      "summary": {
+        "upstream_services": [
+          "cart-service"
+        ],
+        "payload_fields": 8,
+        "fields_from_upstream": 8,
+        "fields_checked_against_db": 4,
+        "fields_not_used_by_logic": [],
+        "db_columns_deciding_branches": [
+          "COUPON.ACTIVE",
+          "COUPON.DISCOUNT_PERCENT",
+          "COUPON.EXPIRES_ON",
+          "CUSTOMER.CREDIT_LIMIT",
+          "CUSTOMER.STATUS",
+          "CUSTOMER.TIER",
+          "PRODUCT.ACTIVE",
+          "PRODUCT.PRICE",
+          "PRODUCT.STOCK"
+        ],
+        "tables_looked_up": [
+          "COUPON",
+          "CUSTOMER",
+          "PRODUCT"
+        ],
+        "tables_written": [
+          "ORDERS",
+          "PRODUCT"
+        ]
+      }
+    },
+    {
+      "endpoint": "GET /orders/{orderId}",
+      "handler": "OrderController.getOrder",
+      "evidence": "order-service/src/main/java/com/example/orderservice/web/OrderController.java:37",
+      "upstream": [
+        {
+          "service": "customer-portal-service",
+          "database": null,
+          "client": "OrderClient.getOrder",
+          "evidence": "customer-portal-service/src/main/java/com/example/portal/client/OrderClient.java:19",
+          "called_from": "GET /my/orders/{orderId}",
+          "called_from_evidence": "customer-portal-service/src/main/java/com/example/portal/web/MyOrdersController.java:30"
+        }
+      ],
+      "fields": [
+        {
+          "input": "path:orderId",
+          "location": "path",
+          "name": "orderId",
+          "type": "Long",
+          "rules": [
+            "required"
+          ],
+          "from_upstream": [
+            {
+              "service": "customer-portal-service",
+              "category": "UI input passed through",
+              "sources": [
+                "path variable 'orderId' of GET /my/orders/{orderId}"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [
+              "ORDERS (by ORDER_ID)"
+            ],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": false,
+            "stored_in": [],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "query:customerId",
+          "location": "query",
+          "name": "customerId",
+          "type": "Long",
+          "rules": [
+            "required"
+          ],
+          "from_upstream": [
+            {
+              "service": "customer-portal-service",
+              "category": "Request header (caller/session)",
+              "sources": [
+                "request header 'X-Customer-Id' of GET /my/orders/{orderId}"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [
+              "ORDERS.CUSTOMER_ID"
+            ],
+            "compared_with_other": [],
+            "decides_branch": true,
+            "stored_in": [],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        }
+      ],
+      "database_columns": [
+        {
+          "table": "ORDERS",
+          "column": "CUSTOMER_ID",
+          "uses": [
+            "compared with customerId",
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "ORDERS",
+          "column": "ORDER_ID",
+          "uses": [
+            "lookup key, row must exist (from orderId)"
+          ],
+          "decides_branch": false,
+          "written": false
+        }
+      ],
+      "config": [],
+      "downstream": [],
+      "code_walked": [
+        "OrderController.getOrder(Long, Long)",
+        "OrderService.getOrder(Long, Long)",
+        "OrderService.loadOwnedOrder(Long, Long)"
+      ],
+      "summary": {
+        "upstream_services": [
+          "customer-portal-service"
+        ],
+        "payload_fields": 2,
+        "fields_from_upstream": 2,
+        "fields_checked_against_db": 2,
+        "fields_not_used_by_logic": [],
+        "db_columns_deciding_branches": [
+          "ORDERS.CUSTOMER_ID"
+        ],
+        "tables_looked_up": [
+          "ORDERS"
+        ],
+        "tables_written": []
+      }
+    },
+    {
+      "endpoint": "PUT /orders/{orderId}/cancel",
+      "handler": "OrderController.cancelOrder",
+      "evidence": "order-service/src/main/java/com/example/orderservice/web/OrderController.java:43",
+      "upstream": [
+        {
+          "service": "customer-portal-service",
+          "database": null,
+          "client": "OrderClient.cancelOrder",
+          "evidence": "customer-portal-service/src/main/java/com/example/portal/client/OrderClient.java:23",
+          "called_from": "POST /my/orders/{orderId}/cancel",
+          "called_from_evidence": "customer-portal-service/src/main/java/com/example/portal/web/MyOrdersController.java:36"
+        }
+      ],
+      "fields": [
+        {
+          "input": "path:orderId",
+          "location": "path",
+          "name": "orderId",
+          "type": "Long",
+          "rules": [
+            "required"
+          ],
+          "from_upstream": [
+            {
+              "service": "customer-portal-service",
+              "category": "UI input passed through",
+              "sources": [
+                "path variable 'orderId' of POST /my/orders/{orderId}/cancel"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [
+              "ORDERS (by ORDER_ID)"
+            ],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": false,
+            "stored_in": [],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "body:customerId",
+          "location": "body",
+          "name": "customerId",
+          "type": "Long",
+          "rules": [
+            "@NotNull"
+          ],
+          "from_upstream": [
+            {
+              "service": "customer-portal-service",
+              "category": "Request header (caller/session)",
+              "sources": [
+                "request header 'X-Customer-Id' of POST /my/orders/{orderId}/cancel"
+              ]
+            }
+          ],
+          "checked_against_db": true,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [
+              "ORDERS.CUSTOMER_ID"
+            ],
+            "compared_with_other": [],
+            "decides_branch": true,
+            "stored_in": [],
+            "updates": [],
+            "sent_downstream": [],
+            "used": true
+          }
+        },
+        {
+          "input": "body:reason",
+          "location": "body",
+          "name": "reason",
+          "type": "String",
+          "rules": [
+            "@NotBlank",
+            "@Size(max=200)"
+          ],
+          "from_upstream": [
+            {
+              "service": "customer-portal-service",
+              "category": "UI input passed through",
+              "sources": [
+                "request body field 'reason' of POST /my/orders/{orderId}/cancel"
+              ]
+            }
+          ],
+          "checked_against_db": false,
+          "t5_usage": {
+            "looked_up_in": [],
+            "compared_with_db": [],
+            "compared_with_other": [],
+            "decides_branch": false,
+            "stored_in": [],
+            "updates": [],
+            "sent_downstream": [],
+            "used": false
+          }
+        }
+      ],
+      "database_columns": [
+        {
+          "table": "ORDERS",
+          "column": "CUSTOMER_ID",
+          "uses": [
+            "compared with customerId",
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "ORDERS",
+          "column": "ORDER_ID",
+          "uses": [
+            "lookup key, row must exist (from orderId)"
+          ],
+          "decides_branch": false,
+          "written": false
+        },
+        {
+          "table": "ORDERS",
+          "column": "PAYMENT_METHOD",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "ORDERS",
+          "column": "PAYMENT_REFERENCE",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": false
+        },
+        {
+          "table": "ORDERS",
+          "column": "STATUS",
+          "uses": [
+            "decides a branch"
+          ],
+          "decides_branch": true,
+          "written": true
+        },
+        {
+          "table": "ORDERS",
+          "column": "TOTAL",
+          "uses": [
+            "read (calculation, storage or downstream)"
+          ],
+          "decides_branch": false,
+          "written": false
+        },
+        {
+          "table": "ORDER_ITEM",
+          "column": "QUANTITY",
+          "uses": [
+            "read (calculation, storage or downstream)"
+          ],
+          "decides_branch": false,
+          "written": false
+        },
+        {
+          "table": "PRODUCT",
+          "column": "STOCK",
+          "uses": [
+            "written"
+          ],
+          "decides_branch": false,
+          "written": true
+        }
+      ],
+      "config": [],
+      "downstream": [
+        {
+          "service": "payment-service",
+          "endpoint": "POST /payments/refund",
+          "client": "PaymentClient.refund",
+          "fields_sent": [
+            "paymentReference",
+            "amount"
+          ],
+          "response_decides_branch": false,
+          "evidence": "order-service/src/main/java/com/example/orderservice/client/PaymentClient.java:16"
+        }
+      ],
+      "code_walked": [
+        "OrderController.cancelOrder(Long, CancelOrderRequest)",
+        "OrderService.cancelOrder(Long, CancelOrderRequest)",
+        "OrderService.loadOwnedOrder(Long, Long)"
+      ],
+      "summary": {
+        "upstream_services": [
+          "customer-portal-service"
+        ],
+        "payload_fields": 3,
+        "fields_from_upstream": 3,
+        "fields_checked_against_db": 2,
+        "fields_not_used_by_logic": [
+          "body:reason"
+        ],
+        "db_columns_deciding_branches": [
+          "ORDERS.CUSTOMER_ID",
+          "ORDERS.PAYMENT_METHOD",
+          "ORDERS.PAYMENT_REFERENCE",
+          "ORDERS.STATUS"
+        ],
+        "tables_looked_up": [
+          "ORDERS"
+        ],
+        "tables_written": [
+          "ORDERS",
+          "PRODUCT"
+        ]
+      }
+    }
+  ]
+}

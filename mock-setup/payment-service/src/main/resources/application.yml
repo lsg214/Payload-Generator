@@ -1,0 +1,10 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: payment-service
+
+payments:
+  # Charges above this amount are declined, so O1-N11 (payment declined) can be reached
+  decline-above: 10000.00

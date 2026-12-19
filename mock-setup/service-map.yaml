@@ -1,0 +1,39 @@
+# Who calls whom. The service under analysis is order-service (T5).
+# Rule from the team: each endpoint has exactly one upstream caller.
+#
+#   UI ──> cart-service (T4) ───────────┐
+#                                       ├──> order-service (T5) ──> payment-service (T6)
+#   UI ──> customer-portal-service (T4) ┘
+
+order-service:
+  role: T5 (repository under analysis)
+  database: order_db
+  endpoints:
+    "POST /orders":
+      upstream: cart-service
+      evidence: cart-service/src/main/java/com/example/cartservice/client/OrderClient.java
+    "GET /orders/{orderId}":
+      upstream: customer-portal-service
+      evidence: customer-portal-service/src/main/java/com/example/portal/client/OrderClient.java
+    "PUT /orders/{orderId}/cancel":
+      upstream: customer-portal-service
+      evidence: customer-portal-service/src/main/java/com/example/portal/client/OrderClient.java
+  downstream:
+    payment-service:
+      - "POST /payments/charge"
+      - "POST /payments/refund"
+    evidence: order-service/src/main/java/com/example/orderservice/client/PaymentClient.java
+
+cart-service:
+  role: T4 for POST /orders
+  database: cart_db
+  upstream: UI
+
+customer-portal-service:
+  role: T4 for GET /orders/{orderId} and PUT /orders/{orderId}/cancel
+  database: none (customer ID comes from the logged-in session, X-Customer-Id header)
+  upstream: UI
+
+payment-service:
+  role: downstream stub (T6)
+  database: none

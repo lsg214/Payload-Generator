@@ -1,0 +1,9 @@
+# MySQL for order-service (order_db) and cart-service (cart_db).
+# The services create their own tables and sample data on start-up.
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: example
+    ports:
+      - "3306:3306"

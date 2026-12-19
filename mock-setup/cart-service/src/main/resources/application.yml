@@ -1,0 +1,29 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: cart-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/cart_db?createDatabaseIfNotExist=true
+    username: root
+    password: example
+  jpa:
+    hibernate:
+      ddl-auto: none
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+      data-locations: classpath:db/data.sql
+
+clients:
+  order:
+    url: http://localhost:8083
+
+cart:
+  # Carts with this many units or more are sent to order-service as BULK orders
+  bulk-threshold: 50
